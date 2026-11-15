@@ -2,22 +2,20 @@ import { useState } from 'react'
 import './App.css'
 
 const DAY_IN_MILLISECONDS = 24 * 60 * 60 * 1000
+
+const dateKeyFormatter = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Asia/Tokyo',
+})
+
 const initialDate = new Date()
+const initialDateKey = dateKeyFormatter.format(initialDate)
 
 function App() {
   const [selectedDate, setSelectedDate] = useState(initialDate)
-  const isToday = selectedDate.getTime() === initialDate.getTime()
-
   const [entries, setEntries] = useState<Record<string, string>>({})
 
-  const displayDate = new Intl.DateTimeFormat('ja-JP', {
-    timeZone: 'Asia/Tokyo',
-    dateStyle: 'long',
-  }).format(selectedDate)
-
-  const selectedDateKey = new Intl.DateTimeFormat('sv-SE', {
-    timeZone: 'Asia/Tokyo',
-  }).format(selectedDate)
+  const selectedDateKey = dateKeyFormatter.format(selectedDate)
+  const isToday = selectedDateKey === initialDateKey
 
   function showPreviousDay() {
     setSelectedDate((currentDate) => {
@@ -41,13 +39,22 @@ function App() {
             ←
           </button>
 
-          <button
-            type="button"
+          <input
+            type="date"
             className="editor__date-button"
             aria-label="日付を選択"
-          >
-            <time>{displayDate}</time>
-          </button>
+            value={selectedDateKey}
+            max={initialDateKey}
+            onChange={(event) => {
+              const nextDateKey = event.target.value
+
+              if (nextDateKey === '') {
+                return
+              }
+
+              setSelectedDate(new Date(`${nextDateKey}T00:00:00+09:00`))
+            }}
+          />
 
           <button type="button" aria-label="翌日へ" onClick={showNextDay} disabled={isToday}>
             →
