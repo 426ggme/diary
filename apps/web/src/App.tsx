@@ -45,6 +45,9 @@ function App() {
             aria-label="日付を選択"
             value={selectedDateKey}
             max={initialDateKey}
+            onClick={(event) => {
+              event.currentTarget.showPicker()
+            }}
             onChange={(event) => {
               const nextDateKey = event.target.value
 

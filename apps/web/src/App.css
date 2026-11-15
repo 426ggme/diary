@@ -20,7 +20,8 @@
   gap: 4px;
 }
 
-.editor__header button {
+.editor__header button,
+.editor__date-button {
   min-width: 44px;
   min-height: 44px;
   padding: 0 12px;
@@ -31,11 +32,22 @@
   cursor: pointer;
 }
 
-.editor__header button:hover {
+.editor__header button:hover,
+.editor__date-button:hover {
   background: #f3f3f3;
 }
 
-.editor__header button:focus-visible {
+.editor__header button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.editor__header button:disabled:hover {
+  background: transparent;
+}
+
+.editor__header button:focus-visible,
+.editor__date-button:focus-visible {
   outline: 2px solid #555;
   outline-offset: 2px;
 }
