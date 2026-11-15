@@ -1,20 +1,52 @@
 .editor {
-  min-height: 100svh;
   display: grid;
   grid-template-rows: auto 1fr;
+  min-height: 100svh;
 }
 
 .editor__header {
   display: grid;
-  grid-template-columns: auto 1fr auto auto;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 8px;
   padding: 12px;
   border-bottom: 1px solid #ddd;
 }
 
-.editor__header time {
-  text-align: center;
+.editor__date-navigation {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.editor__header button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.editor__header button:hover {
+  background: #f3f3f3;
+}
+
+.editor__header button:focus-visible {
+  outline: 2px solid #555;
+  outline-offset: 2px;
+}
+
+.editor__date-button {
+  white-space: nowrap;
+}
+
+.editor__timeline-button {
+  grid-column: 3;
+  justify-self: end;
 }
 
 .editor__body {

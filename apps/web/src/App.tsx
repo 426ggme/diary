@@ -4,17 +4,27 @@ function App() {
   return (
     <main className="editor">
       <header className="editor__header">
-        <button type="button" aria-label="前日へ">
-          ←
+        <nav className="editor__date-navigation" aria-label="日付の移動">
+          <button type="button" aria-label="前日へ">
+            ←
+          </button>
+
+          <button
+            type="button"
+            className="editor__date-button"
+            aria-label="日付を選択"
+          >
+            <time dateTime="2026-11-13">2026年11月13日</time>
+          </button>
+
+          <button type="button" aria-label="翌日へ">
+            →
+          </button>
+        </nav>
+
+        <button type="button" className="editor__timeline-button">
+          Timeline
         </button>
-
-        <time dateTime="2026-11-13">2026年11月13日</time>
-
-        <button type="button" aria-label="翌日へ">
-          →
-        </button>
-
-        <button type="button">Timeline</button>
       </header>
 
       <textarea
