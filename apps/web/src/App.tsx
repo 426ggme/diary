@@ -1,6 +1,13 @@
 import './App.css'
 
+const initialDate = new Date()
+
 function App() {
+  const displayDate = new Intl.DateTimeFormat('ja-JP', {
+    timeZone: 'Asia/Tokyo',
+    dateStyle: 'long',
+  }).format(initialDate)
+
   return (
     <main className="editor">
       <header className="editor__header">
@@ -14,7 +21,7 @@ function App() {
             className="editor__date-button"
             aria-label="日付を選択"
           >
-            <time dateTime="2026-11-13">2026年11月13日</time>
+            <time>{displayDate}</time>
           </button>
 
           <button type="button" aria-label="翌日へ">
