@@ -8,9 +8,15 @@ function App() {
   const [selectedDate, setSelectedDate] = useState(initialDate)
   const isToday = selectedDate.getTime() === initialDate.getTime()
 
+  const [entries, setEntries] = useState<Record<string, string>>({})
+
   const displayDate = new Intl.DateTimeFormat('ja-JP', {
     timeZone: 'Asia/Tokyo',
     dateStyle: 'long',
+  }).format(selectedDate)
+
+  const selectedDateKey = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Asia/Tokyo',
   }).format(selectedDate)
 
   function showPreviousDay() {
@@ -24,6 +30,8 @@ function App() {
       return new Date(currentDate.getTime() + DAY_IN_MILLISECONDS)
     })
   }
+
+  const body = entries[selectedDateKey] ?? ''
 
   return (
     <main className="editor">
@@ -55,6 +63,16 @@ function App() {
         className="editor__body"
         aria-label="日記本文"
         placeholder="今日のことを書く"
+        value={body}
+        onChange={(event) => {
+          const nextBody = event.target.value
+          setEntries((currentEntries) => {
+            return {
+              ...currentEntries,
+              [selectedDateKey]: nextBody,
+            }
+          })
+        }}
       />
     </main>
   )
