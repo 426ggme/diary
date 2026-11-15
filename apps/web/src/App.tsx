@@ -1,18 +1,35 @@
+import { useState } from 'react'
 import './App.css'
 
+const DAY_IN_MILLISECONDS = 24 * 60 * 60 * 1000
 const initialDate = new Date()
 
 function App() {
+  const [selectedDate, setSelectedDate] = useState(initialDate)
+  const isToday = selectedDate.getTime() === initialDate.getTime()
+
   const displayDate = new Intl.DateTimeFormat('ja-JP', {
     timeZone: 'Asia/Tokyo',
     dateStyle: 'long',
-  }).format(initialDate)
+  }).format(selectedDate)
+
+  function showPreviousDay() {
+    setSelectedDate((currentDate) => {
+      return new Date(currentDate.getTime() - DAY_IN_MILLISECONDS)
+    })
+  }
+
+  function showNextDay() {
+    setSelectedDate((currentDate) => {
+      return new Date(currentDate.getTime() + DAY_IN_MILLISECONDS)
+    })
+  }
 
   return (
     <main className="editor">
       <header className="editor__header">
         <nav className="editor__date-navigation" aria-label="日付の移動">
-          <button type="button" aria-label="前日へ">
+          <button type="button" aria-label="前日へ" onClick={showPreviousDay}>
             ←
           </button>
 
@@ -24,7 +41,7 @@ function App() {
             <time>{displayDate}</time>
           </button>
 
-          <button type="button" aria-label="翌日へ">
+          <button type="button" aria-label="翌日へ" onClick={showNextDay} disabled={isToday}>
             →
           </button>
         </nav>
