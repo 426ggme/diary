@@ -25,10 +25,41 @@ type EntryRow = {
   version: number
 }
 
+type SaveEntryRequest = {
+  body: string
+  isPublic: boolean
+  version: number
+}
+
 const findEntryByDate = database.prepare(`
   SELECT date, body, is_public, version
   FROM entries
   WHERE date = ?
+`)
+
+const createEntry = database.prepare(`
+  INSERT INTO entries (
+    date,
+    body,
+    is_public,
+    version,
+    created_at,
+    updated_at
+  )
+  VALUES (?, ?, ?, 1, ?, ?)
+  ON CONFLICT(date) DO NOTHING
+  RETURNING version
+`)
+
+const updateEntry = database.prepare(`
+  UPDATE entries
+  SET
+    body = ?,
+    is_public = ?,
+    version = version + 1,
+    updated_at = ?
+  WHERE date = ? AND version = ?
+  RETURNING version
 `)
 
 const dateKeyFormatter = new Intl.DateTimeFormat('sv-SE', {
@@ -48,13 +79,32 @@ const isValidDate = (value: string) => {
   )
 }
 
+const isSaveEntryRequest = (
+  value: unknown,
+): value is SaveEntryRequest => {
+  if (typeof value !== 'object' || value === null) {
+    return false
+  }
+
+  return (
+    'body' in value &&
+    typeof value.body === 'string' &&
+    'isPublic' in value &&
+    typeof value.isPublic === 'boolean' &&
+    'version' in value &&
+    typeof value.version === 'number' &&
+    Number.isInteger(value.version) &&
+    value.version >= 0
+  )
+}
+
 const app = new Hono()
 
 app.get('/', (c) => {
   return c.text('Hello Hono!')
 })
 
-app.get(`/api/entries/:date`, (c) => {
+app.get('/api/entries/:date', (c) => {
   const date = c.req.param('date')
 
   if (!isValidDate(date)) {
@@ -83,6 +133,62 @@ app.get(`/api/entries/:date`, (c) => {
     body: entry.body,
     isPublic: entry.is_public === 1,
     version: entry.version,
+  })
+})
+
+app.put('/api/entries/:date', async (c) => {
+  const date = c.req.param('date')
+
+  if (!isValidDate(date)) {
+    return c.json({ error: 'Invalid date' }, 400)
+  }
+
+  const today = dateKeyFormatter.format(new Date())
+
+  if (date > today) {
+    return c.json({ error: 'Future dates are not allowed' }, 400)
+  }
+
+  const requestBody: unknown = await c.req.json().catch(() => null)
+
+  if (!isSaveEntryRequest(requestBody)) {
+    return c.json({ error: 'Invalid request body' }, 400)
+  }
+
+  const now = new Date().toISOString()
+
+  if (requestBody.version === 0) {
+    const savedEntry = createEntry.get(
+      date,
+      requestBody.body,
+      requestBody.isPublic ? 1 : 0,
+      now,
+      now,
+    ) as { version: number } | undefined
+
+    if (savedEntry === undefined) {
+      return c.json({ error: 'Version conflict' }, 409)
+    }
+
+    return c.json({
+      version: savedEntry.version,
+    })
+  }
+
+  const savedEntry = updateEntry.get(
+    requestBody.body,
+    requestBody.isPublic ? 1 : 0,
+    now,
+    date,
+    requestBody.version,
+  ) as { version: number } | undefined
+
+  if (savedEntry === undefined) {
+    return c.json({ error: 'Version conflict' }, 409)
+  }
+
+  return c.json({
+    version: savedEntry.version,
   })
 })
 
