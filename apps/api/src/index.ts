@@ -18,10 +18,72 @@ database.exec(`
   )
 `)
 
+type EntryRow = {
+  date: string
+  body: string
+  is_public: number
+  version: number
+}
+
+const findEntryByDate = database.prepare(`
+  SELECT date, body, is_public, version
+  FROM entries
+  WHERE date = ?
+`)
+
+const dateKeyFormatter = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Asia/Tokyo',
+})
+
+const isValidDate = (value: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false
+  }
+
+  const parsedDate = new Date(`${value}T00:00:00Z`)
+
+  return (
+    !Number.isNaN(parsedDate.getTime()) &&
+    parsedDate.toISOString().slice(0, 10) === value
+  )
+}
+
 const app = new Hono()
 
 app.get('/', (c) => {
   return c.text('Hello Hono!')
+})
+
+app.get(`/api/entries/:date`, (c) => {
+  const date = c.req.param('date')
+
+  if (!isValidDate(date)) {
+    return c.json({ error: 'Invalid date' }, 400)
+  }
+
+  const today = dateKeyFormatter.format(new Date())
+
+  if (date > today) {
+    return c.json({ error: 'Future dates are not allowed' }, 400)
+  }
+
+  const entry = findEntryByDate.get(date) as EntryRow | undefined
+
+  if (entry === undefined) {
+    return c.json({
+      date,
+      body: '',
+      isPublic: false,
+      version: 0,
+    })
+  }
+
+  return c.json({
+    date: entry.date,
+    body: entry.body,
+    isPublic: entry.is_public === 1,
+    version: entry.version,
+  })
 })
 
 serve({
