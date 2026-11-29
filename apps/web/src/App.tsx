@@ -170,6 +170,8 @@ function confirmUseLocalEntry(localBody: string, serverBody: string) {
 }
 
 function App() {
+  const [screen, setScreen] = useState<'editor' | 'timeline'>('editor')
+
   // setSelectedDateを呼ぶとAppが再実行され、選択日が変わる
   const [selectedDate, setSelectedDate] = useState(initialDate)
   // setEntriesを呼ぶとAppが再実行され、本文や保存状態が画面へ反映される
@@ -450,6 +452,25 @@ function App() {
     }
   }, [entries])
 
+  if (screen === 'timeline') {
+    return (
+      <main>
+        <header>
+          <button
+            type="button"
+            onClick={() => {
+              setScreen('editor')
+            }}
+          >
+            Editor
+          </button>
+        </header>
+
+        <p>Timeline</p>
+      </main>
+    )
+  }
+
   return (
     <main className="editor">
       <header className="editor__header">
@@ -543,7 +564,13 @@ function App() {
           </button>
         </nav>
 
-        <button type="button" className="editor__timeline-button">
+        <button
+          type="button"
+          className="editor__timeline-button"
+          onClick={() => {
+            setScreen('timeline')
+          }}
+        >
           Timeline
         </button>
       </header>
