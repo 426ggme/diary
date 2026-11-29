@@ -16,9 +16,6 @@
 .editor__save-status {
   grid-column: 1;
   justify-self: start;
-  display: flex;
-  align-items: center;
-  gap: 4px;
   color: #777;
   font-size: 0.875rem;
 }

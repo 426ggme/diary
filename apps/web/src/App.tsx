@@ -268,9 +268,10 @@ function App() {
             className={`editor__save-status ${saveStatus.className}`}
             role="status"
             aria-live="polite"
+            aria-label={saveStatus.label}
+            title={saveStatus.label}
           >
-            <span aria-hidden="true">{saveStatus.icon}</span>
-            {saveStatus.label}
+            {saveStatus.icon}
           </span>
         )}
 
