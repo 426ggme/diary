@@ -160,6 +160,15 @@ function reconcileTemporaryEntryAfterSave(
   removeTemporaryEntry(dateKey)
 }
 
+function confirmUseLocalEntry(localBody: string, serverBody: string) {
+  return window.confirm(
+    '同じ日記が別の画面で更新されました。\n\n' +
+    `【この端末】\n${localBody || '（空）'}\n\n` +
+    `【サーバー】\n${serverBody || '（空）'}\n\n` +
+    'OK: この端末の内容を保存\nキャンセル: サーバーの内容を使用',
+  )
+}
+
 function App() {
   // setSelectedDateを呼ぶとAppが再実行され、選択日が変わる
   const [selectedDate, setSelectedDate] = useState(initialDate)
@@ -218,8 +227,16 @@ function App() {
       const hasVersionConflict =
         hasTemporaryChanges &&
         temporaryEntry.version !== responseBody.version
+      const useTemporaryEntry = hasVersionConflict
+        ? confirmUseLocalEntry(temporaryEntry.body, responseBody.body)
+        : hasTemporaryChanges
 
-      if (temporaryEntry !== undefined && !hasTemporaryChanges) {
+      if (hasVersionConflict && useTemporaryEntry) {
+        saveTemporaryEntry(selectedDateKey, {
+          ...temporaryEntry,
+          version: responseBody.version,
+        })
+      } else if (temporaryEntry !== undefined && !useTemporaryEntry) {
         removeTemporaryEntry(selectedDateKey)
       }
 
@@ -228,17 +245,16 @@ function App() {
         return {
           ...currentEntries,
           [selectedDateKey]: {
-            body: hasTemporaryChanges
+            body: useTemporaryEntry && temporaryEntry !== undefined
               ? temporaryEntry.body
               : responseBody.body,
-            isPublic: hasTemporaryChanges
+            isPublic: useTemporaryEntry && temporaryEntry !== undefined
               ? temporaryEntry.isPublic
               : responseBody.isPublic,
             version: responseBody.version,
-            isDirty: hasTemporaryChanges,
+            isDirty: useTemporaryEntry,
             isSaving: false,
-            // 別バージョンの一時保存は本文を残し、自動上書きを止める
-            hasSaveError: hasVersionConflict,
+            hasSaveError: false,
           },
         }
       })
@@ -304,6 +320,65 @@ function App() {
           )
 
           const responseBody: unknown = await response.json().catch(() => null)
+
+          if (response.status === 409) {
+            const latestResponse = await fetch(`/api/entries/${dateKey}`)
+
+            if (!latestResponse.ok) {
+              throw new Error(
+                `Failed to load conflicting entry: ${latestResponse.status}`,
+              )
+            }
+
+            const latestEntry: unknown = await latestResponse.json()
+
+            if (
+              !isDiaryEntryResponse(latestEntry) ||
+              latestEntry.date !== dateKey
+            ) {
+              throw new Error('Invalid conflicting entry response')
+            }
+
+            const localEntry = loadTemporaryEntry(dateKey) ?? entryToSave
+            const useLocalEntry = confirmUseLocalEntry(
+              localEntry.body,
+              latestEntry.body,
+            )
+
+            if (useLocalEntry) {
+              const rebasedLocalEntry = {
+                ...localEntry,
+                version: latestEntry.version,
+              }
+              saveTemporaryEntry(dateKey, rebasedLocalEntry)
+
+              setEntries((currentEntries) => ({
+                ...currentEntries,
+                [dateKey]: {
+                  ...rebasedLocalEntry,
+                  isDirty: true,
+                  isSaving: false,
+                  hasSaveError: false,
+                },
+              }))
+            } else {
+              removeTemporaryEntry(dateKey)
+
+              setEntries((currentEntries) => ({
+                ...currentEntries,
+                [dateKey]: {
+                  body: latestEntry.body,
+                  isPublic: latestEntry.isPublic,
+                  version: latestEntry.version,
+                  isDirty: false,
+                  isSaving: false,
+                  hasSaveError: false,
+                },
+              }))
+            }
+
+            return
+          }
 
           if (!response.ok) {
             throw new Error(`Failed to save entry: ${response.status}`)
