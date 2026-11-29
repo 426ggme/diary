@@ -171,8 +171,6 @@ function confirmUseLocalEntry(localBody: string, serverBody: string) {
 
 function App() {
   const [screen, setScreen] = useState<'editor' | 'timeline'>('editor')
-  const [isTimelineSearchOpen, setIsTimelineSearchOpen] = useState(false)
-  const [timelineSearchText, setTimelineSearchText] = useState('')
   // undefinedは未取得、空配列は取得済みで日記が0件という意味
   const [timelineEntries, setTimelineEntries] = useState<
     DiaryEntryResponse[] | undefined
@@ -185,14 +183,6 @@ function App() {
 
   const selectedDateKey = dateKeyFormatter.format(selectedDate)
   const isToday = selectedDateKey === initialDateKey
-  const normalizedTimelineSearchText = timelineSearchText
-    .trim()
-    .toLocaleLowerCase()
-  const filteredTimelineEntries = timelineEntries?.filter((timelineEntry) => (
-    timelineEntry.body
-      .toLocaleLowerCase()
-      .includes(normalizedTimelineSearchText)
-  ))
 
   // Timelineを初めて表示したときだけ、日記一覧をAPIから取得する
   useEffect(() => {
@@ -500,55 +490,6 @@ function App() {
     return (
       <main className="timeline">
         <header className="timeline__header">
-          {isTimelineSearchOpen && (
-            <input
-              type="search"
-              className="timeline__search"
-              aria-label="日記を検索"
-              placeholder="日記を検索"
-              value={timelineSearchText}
-              onChange={(event) => {
-                setTimelineSearchText(event.target.value)
-              }}
-            />
-          )}
-          <button
-            type="button"
-            className="timeline__search-button"
-            aria-label={isTimelineSearchOpen ? '検索を閉じる' : '日記を検索'}
-            title={isTimelineSearchOpen ? '検索を閉じる' : '検索'}
-            aria-expanded={isTimelineSearchOpen}
-            onClick={() => {
-              if (isTimelineSearchOpen) {
-                setTimelineSearchText('')
-              }
-
-              setIsTimelineSearchOpen(!isTimelineSearchOpen)
-            }}
-          >
-            <svg
-              viewBox="0 0 24 24"
-              width="20"
-              height="20"
-              aria-hidden="true"
-            >
-              <circle
-                cx="11"
-                cy="11"
-                r="6"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              />
-              <path
-                d="m16 16 4 4"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-            </svg>
-          </button>
           <button
             type="button"
             className="timeline__editor-button"
@@ -565,11 +506,9 @@ function App() {
           <p>読み込み中...</p>
         ) : timelineEntries.length === 0 ? (
           <p>日記がありません</p>
-        ) : filteredTimelineEntries?.length === 0 ? (
-          <p className="timeline__empty">一致する日記がありません</p>
         ) : (
           <section className="timeline__entries" aria-label="日記一覧">
-            {filteredTimelineEntries?.map((timelineEntry) => {
+            {timelineEntries.map((timelineEntry) => {
               return (
                 <article
                   className="timeline__entry"
