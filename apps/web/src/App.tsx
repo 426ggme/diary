@@ -10,9 +10,15 @@ const dateKeyFormatter = new Intl.DateTimeFormat('sv-SE', {
 const initialDate = new Date()
 const initialDateKey = dateKeyFormatter.format(initialDate)
 
+type DiaryEntry = {
+  body: string
+  isPublic: boolean
+  version: number
+}
+
 function App() {
   const [selectedDate, setSelectedDate] = useState(initialDate)
-  const [entries, setEntries] = useState<Record<string, string>>({})
+  const [entries, setEntries] = useState<Record<string, DiaryEntry>>({})
 
   const selectedDateKey = dateKeyFormatter.format(selectedDate)
   const isToday = selectedDateKey === initialDateKey
@@ -29,7 +35,8 @@ function App() {
     })
   }
 
-  const body = entries[selectedDateKey] ?? ''
+  const entry = entries[selectedDateKey]
+  const body = entry?.body ?? ''
 
   return (
     <main className="editor">
@@ -77,9 +84,18 @@ function App() {
         onChange={(event) => {
           const nextBody = event.target.value
           setEntries((currentEntries) => {
+            const currentEntry = currentEntries[selectedDateKey] ?? {
+              body: '',
+              isPublic: false,
+              version: 0,
+            }
+
             return {
               ...currentEntries,
-              [selectedDateKey]: nextBody,
+              [selectedDateKey]: {
+                ...currentEntry,
+                body: nextBody,
+              },
             }
           })
         }}
