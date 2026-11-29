@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import './App.css'
 
 const DAY_IN_MILLISECONDS = 24 * 60 * 60 * 1000
@@ -14,6 +14,29 @@ type DiaryEntry = {
   body: string
   isPublic: boolean
   version: number
+}
+
+type DiaryEntryResponse = DiaryEntry & {
+  date: string
+}
+
+function isDiaryEntryResponse(
+  value: unknown,
+): value is DiaryEntryResponse {
+  if (typeof value !== 'object' || value === null) {
+    return false
+  }
+
+  return (
+    'date' in value &&
+    typeof value.date === 'string' &&
+    'body' in value &&
+    typeof value.body === 'string' &&
+    'isPublic' in value &&
+    typeof value.isPublic === 'boolean' &&
+    'version' in value &&
+    typeof value.version === 'number'
+  )
 }
 
 function App() {
@@ -34,6 +57,56 @@ function App() {
       return new Date(currentDate.getTime() + DAY_IN_MILLISECONDS)
     })
   }
+
+  useEffect(() => {
+    if (entries[selectedDateKey] !== undefined) {
+      return
+    }
+
+    let ignore = false
+
+    async function loadEntry() {
+      const response = await fetch(`/api/entries/${selectedDateKey}`)
+
+      if (!response.ok) {
+        throw new Error(`Failed to load entry ${response.status}`)
+      }
+
+      const responseBody: unknown = await response.json()
+
+      if (
+        !isDiaryEntryResponse(responseBody) ||
+        responseBody.date !== selectedDateKey
+      ) {
+        throw new Error('Invalid entry response')
+      }
+
+      if (ignore) {
+        return
+      }
+
+      setEntries((currentEntries) => {
+        return {
+          ...currentEntries,
+          [selectedDateKey]: {
+            body: responseBody.body,
+            isPublic: responseBody.isPublic,
+            version: responseBody.version,
+          },
+        }
+      })
+    }
+
+    loadEntry().catch((error: unknown) => {
+      if (!ignore) {
+        console.error(error)
+      }
+    })
+
+    return () => {
+      ignore = true
+    }
+  }, [entries, selectedDateKey])
 
   const entry = entries[selectedDateKey]
   const body = entry?.body ?? ''
@@ -80,6 +153,7 @@ function App() {
         className="editor__body"
         aria-label="日記本文"
         placeholder="今日のことを書く"
+        disabled={entry === undefined}
         value={body}
         onChange={(event) => {
           const nextBody = event.target.value
