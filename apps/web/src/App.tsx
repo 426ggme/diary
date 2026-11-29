@@ -9,6 +9,7 @@ const dateKeyFormatter = new Intl.DateTimeFormat('sv-SE', {
 
 const initialDate = new Date()
 const initialDateKey = dateKeyFormatter.format(initialDate)
+const TEMPORARY_ENTRY_KEY_PREFIX = 'diary:entry:'
 
 type DiaryEntry = {
   // textareaに表示する本文
@@ -36,6 +37,11 @@ type DiaryEntryResponse = {
 type SaveEntryResponse = {
   version: number
 }
+
+type TemporaryDiaryEntry = Pick<
+  DiaryEntry,
+  'body' | 'isPublic' | 'version'
+>
 
 function isDiaryEntryResponse(
   value: unknown,
@@ -67,6 +73,91 @@ function isSaveEntryResponse(
     Number.isInteger(value.version) &&
     value.version >= 1
   )
+}
+
+function isTemporaryDiaryEntry(
+  value: unknown,
+): value is TemporaryDiaryEntry {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'body' in value &&
+    typeof value.body === 'string' &&
+    'isPublic' in value &&
+    typeof value.isPublic === 'boolean' &&
+    'version' in value &&
+    typeof value.version === 'number' &&
+    Number.isInteger(value.version) &&
+    value.version >= 0
+  )
+}
+
+function getTemporaryEntryKey(dateKey: string) {
+  return `${TEMPORARY_ENTRY_KEY_PREFIX}${dateKey}`
+}
+
+function loadTemporaryEntry(dateKey: string) {
+  try {
+    const storedValue = localStorage.getItem(getTemporaryEntryKey(dateKey))
+
+    if (storedValue === null) {
+      return undefined
+    }
+
+    const temporaryEntry: unknown = JSON.parse(storedValue)
+    return isTemporaryDiaryEntry(temporaryEntry) ? temporaryEntry : undefined
+  } catch (error: unknown) {
+    console.error('Failed to load temporary entry', error)
+    return undefined
+  }
+}
+
+function saveTemporaryEntry(
+  dateKey: string,
+  entry: TemporaryDiaryEntry,
+) {
+  try {
+    localStorage.setItem(
+      getTemporaryEntryKey(dateKey),
+      JSON.stringify(entry),
+    )
+  } catch (error: unknown) {
+    console.error('Failed to save temporary entry', error)
+  }
+}
+
+function removeTemporaryEntry(dateKey: string) {
+  try {
+    localStorage.removeItem(getTemporaryEntryKey(dateKey))
+  } catch (error: unknown) {
+    console.error('Failed to remove temporary entry', error)
+  }
+}
+
+function reconcileTemporaryEntryAfterSave(
+  dateKey: string,
+  savedEntry: TemporaryDiaryEntry,
+  savedVersion: number,
+) {
+  const temporaryEntry = loadTemporaryEntry(dateKey)
+
+  if (temporaryEntry === undefined) {
+    return
+  }
+
+  const hasNewerChanges =
+    temporaryEntry.body !== savedEntry.body ||
+    temporaryEntry.isPublic !== savedEntry.isPublic
+
+  if (hasNewerChanges) {
+    saveTemporaryEntry(dateKey, {
+      ...temporaryEntry,
+      version: savedVersion,
+    })
+    return
+  }
+
+  removeTemporaryEntry(dateKey)
 }
 
 function App() {
@@ -119,17 +210,35 @@ function App() {
         return
       }
 
+      const temporaryEntry = loadTemporaryEntry(selectedDateKey)
+      const hasTemporaryChanges = temporaryEntry !== undefined && (
+        temporaryEntry.body !== responseBody.body ||
+        temporaryEntry.isPublic !== responseBody.isPublic
+      )
+      const hasVersionConflict =
+        hasTemporaryChanges &&
+        temporaryEntry.version !== responseBody.version
+
+      if (temporaryEntry !== undefined && !hasTemporaryChanges) {
+        removeTemporaryEntry(selectedDateKey)
+      }
+
       // GET結果をstateへ入れるとAppが再実行され、textareaが有効になる
       setEntries((currentEntries) => {
         return {
           ...currentEntries,
           [selectedDateKey]: {
-            body: responseBody.body,
-            isPublic: responseBody.isPublic,
+            body: hasTemporaryChanges
+              ? temporaryEntry.body
+              : responseBody.body,
+            isPublic: hasTemporaryChanges
+              ? temporaryEntry.isPublic
+              : responseBody.isPublic,
             version: responseBody.version,
-            isDirty: false,
+            isDirty: hasTemporaryChanges,
             isSaving: false,
-            hasSaveError: false,
+            // 別バージョンの一時保存は本文を残し、自動上書きを止める
+            hasSaveError: hasVersionConflict,
           },
         }
       })
@@ -203,6 +312,12 @@ function App() {
           if (!isSaveEntryResponse(responseBody)) {
             throw new Error('Invalid save response')
           }
+
+          reconcileTemporaryEntryAfterSave(
+            dateKey,
+            entryToSave,
+            responseBody.version,
+          )
 
           setEntries((currentEntries) => {
             const currentEntry = currentEntries[dateKey]
@@ -318,6 +433,15 @@ function App() {
         value={body}
         onChange={(event) => {
           const nextBody = event.target.value
+
+          if (entry !== undefined) {
+            saveTemporaryEntry(selectedDateKey, {
+              body: nextBody,
+              isPublic: entry.isPublic,
+              version: entry.version,
+            })
+          }
+
           // 入力をstateへ反映すると再描画され、保存用effectが動く
           setEntries((currentEntries) => {
             const currentEntry = currentEntries[selectedDateKey]
