@@ -11,13 +11,30 @@ const initialDate = new Date()
 const initialDateKey = dateKeyFormatter.format(initialDate)
 
 type DiaryEntry = {
+  // textareaに表示する本文
+  body: string
+  // ホームページへ公開するか
+  isPublic: boolean
+  // 最後に取得または保存した版。PUT時の競合検出に使う
+  version: number
+  // 入力後、まだPUTに成功していない変更があるか
+  isDirty: boolean
+  // この日記のPUTが進行中か
+  isSaving: boolean
+  // 直前のPUTが失敗したか。trueの間は自動再試行しない
+  hasSaveError: boolean
+}
+
+// GET /api/entries/:date が返すJSON
+type DiaryEntryResponse = {
+  date: string
   body: string
   isPublic: boolean
   version: number
 }
 
-type DiaryEntryResponse = DiaryEntry & {
-  date: string
+type SaveEntryResponse = {
+  version: number
 }
 
 function isDiaryEntryResponse(
@@ -39,8 +56,23 @@ function isDiaryEntryResponse(
   )
 }
 
+function isSaveEntryResponse(
+  value: unknown,
+): value is SaveEntryResponse {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'version' in value &&
+    typeof value.version === 'number' &&
+    Number.isInteger(value.version) &&
+    value.version >= 1
+  )
+}
+
 function App() {
+  // setSelectedDateを呼ぶとAppが再実行され、選択日が変わる
   const [selectedDate, setSelectedDate] = useState(initialDate)
+  // setEntriesを呼ぶとAppが再実行され、本文や保存状態が画面へ反映される
   const [entries, setEntries] = useState<Record<string, DiaryEntry>>({})
 
   const selectedDateKey = dateKeyFormatter.format(selectedDate)
@@ -58,11 +90,13 @@ function App() {
     })
   }
 
+  // 初回描画または日付変更後、選択日のデータがなければGETする
   useEffect(() => {
     if (entries[selectedDateKey] !== undefined) {
       return
     }
 
+    // GET中に日付が変わった場合、古いeffectの結果をstateへ入れない
     let ignore = false
 
     async function loadEntry() {
@@ -85,6 +119,7 @@ function App() {
         return
       }
 
+      // GET結果をstateへ入れるとAppが再実行され、textareaが有効になる
       setEntries((currentEntries) => {
         return {
           ...currentEntries,
@@ -92,6 +127,9 @@ function App() {
             body: responseBody.body,
             isPublic: responseBody.isPublic,
             version: responseBody.version,
+            isDirty: false,
+            isSaving: false,
+            hasSaveError: false,
           },
         }
       })
@@ -110,6 +148,112 @@ function App() {
 
   const entry = entries[selectedDateKey]
   const body = entry?.body ?? ''
+
+  // entriesが変わるたび、未保存かつ停止中の日記すべてにPUTを予約する
+  useEffect(() => {
+    const timeoutIds = Object.entries(entries)
+      .filter(([, entry]) => (
+        entry.isDirty && !entry.isSaving && !entry.hasSaveError
+      ))
+      .map(([dateKey, entryToSave]) => window.setTimeout(() => {
+        // 再描画後のeffectが同じ日記へ並行してPUTしないよう保存中にする
+        setEntries((currentEntries) => {
+          const currentEntry = currentEntries[dateKey]
+
+          if (currentEntry === undefined) {
+            return currentEntries
+          }
+
+          return {
+            ...currentEntries,
+            [dateKey]: {
+              ...currentEntry,
+              isSaving: true,
+            },
+          }
+        })
+
+        async function saveEntry() {
+          const response = await fetch(
+            `/api/entries/${dateKey}`,
+            {
+              method: 'PUT',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                body: entryToSave.body,
+                isPublic: entryToSave.isPublic,
+                version: entryToSave.version,
+              }),
+            },
+          )
+
+          const responseBody: unknown = await response.json().catch(() => null)
+
+          if (!response.ok) {
+            throw new Error(`Failed to save entry: ${response.status}`)
+          }
+
+          if (!isSaveEntryResponse(responseBody)) {
+            throw new Error('Invalid save response')
+          }
+
+          setEntries((currentEntries) => {
+            const currentEntry = currentEntries[dateKey]
+
+            if (currentEntry === undefined) {
+              return currentEntries
+            }
+
+            // PUT中にも入力されていたら、最新本文は次のPUTで保存する
+            const hasNewerChanges =
+              currentEntry.body !== entryToSave.body ||
+              currentEntry.isPublic !== entryToSave.isPublic
+
+            return {
+              ...currentEntries,
+              [dateKey]: {
+                ...currentEntry,
+                version: responseBody.version,
+                isDirty: hasNewerChanges,
+                isSaving: false,
+                hasSaveError: false,
+              },
+            }
+          })
+        }
+
+        // 失敗時は本文を残し、自動で無限再試行しない状態にする
+        saveEntry().catch((error: unknown) => {
+          console.error(error)
+
+          setEntries((currentEntries) => {
+            const currentEntry = currentEntries[dateKey]
+
+            if (currentEntry === undefined) {
+              return currentEntries
+            }
+
+            return {
+              ...currentEntries,
+              [dateKey]: {
+                ...currentEntry,
+                isSaving: false,
+                hasSaveError: true,
+              },
+            }
+          })
+        })
+      }, 500))
+
+    return () => {
+      // 本文などentriesの変更時だけ予約を取り消す。日付移動だけでは動かない
+      timeoutIds.forEach((timeoutId) => {
+        window.clearTimeout(timeoutId)
+      })
+    }
+  }, [entries])
 
   return (
     <main className="editor">
@@ -157,11 +301,12 @@ function App() {
         value={body}
         onChange={(event) => {
           const nextBody = event.target.value
+          // 入力をstateへ反映すると再描画され、保存用effectが動く
           setEntries((currentEntries) => {
-            const currentEntry = currentEntries[selectedDateKey] ?? {
-              body: '',
-              isPublic: false,
-              version: 0,
+            const currentEntry = currentEntries[selectedDateKey]
+
+            if (currentEntry === undefined) {
+              return currentEntries
             }
 
             return {
@@ -169,6 +314,8 @@ function App() {
               [selectedDateKey]: {
                 ...currentEntry,
                 body: nextBody,
+                isDirty: true,
+                hasSaveError: false,
               },
             }
           })
