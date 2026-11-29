@@ -643,6 +643,7 @@ function App() {
           aria-label="Timelineを開く"
           title="Timeline"
           onClick={() => {
+            setTimelineEntries(undefined)
             setScreen('timeline')
           }}
         >
