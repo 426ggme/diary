@@ -171,6 +171,7 @@ function confirmUseLocalEntry(localBody: string, serverBody: string) {
 
 function App() {
   const [screen, setScreen] = useState<'editor' | 'timeline'>('editor')
+  const [isTimelineSearchOpen, setIsTimelineSearchOpen] = useState(false)
   const [timelineSearchText, setTimelineSearchText] = useState('')
   // undefinedは未取得、空配列は取得済みで日記が0件という意味
   const [timelineEntries, setTimelineEntries] = useState<
@@ -499,16 +500,34 @@ function App() {
     return (
       <main className="timeline">
         <header className="timeline__header">
-          <input
-            type="search"
-            className="timeline__search"
-            aria-label="日記を検索"
-            placeholder="日記を検索"
-            value={timelineSearchText}
-            onChange={(event) => {
-              setTimelineSearchText(event.target.value)
+          {isTimelineSearchOpen && (
+            <input
+              type="search"
+              className="timeline__search"
+              aria-label="日記を検索"
+              placeholder="日記を検索"
+              value={timelineSearchText}
+              onChange={(event) => {
+                setTimelineSearchText(event.target.value)
+              }}
+            />
+          )}
+          <button
+            type="button"
+            className="timeline__search-button"
+            aria-label={isTimelineSearchOpen ? '検索を閉じる' : '日記を検索'}
+            title={isTimelineSearchOpen ? '検索を閉じる' : '検索'}
+            aria-expanded={isTimelineSearchOpen}
+            onClick={() => {
+              if (isTimelineSearchOpen) {
+                setTimelineSearchText('')
+              }
+
+              setIsTimelineSearchOpen(!isTimelineSearchOpen)
             }}
-          />
+          >
+            🔍
+          </button>
           <button
             type="button"
             className="timeline__editor-button"
