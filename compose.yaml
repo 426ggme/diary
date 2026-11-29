@@ -1,0 +1,23 @@
+services:
+  api:
+    build:
+      context: .
+      target: api
+    environment:
+      DIARY_DATABASE_PATH: /data/diary.sqlite
+    volumes:
+      - diary-data:/data
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      target: web
+    depends_on:
+      - api
+    ports:
+      - 127.0.0.1:3000:80
+    restart: unless-stopped
+
+volumes:
+  diary-data:

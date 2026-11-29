@@ -3,7 +3,8 @@ import { Hono } from 'hono'
 import { DatabaseSync } from 'node:sqlite'
 
 const database = new DatabaseSync(
-  new URL('../diary.sqlite', import.meta.url),
+  process.env.DIARY_DATABASE_PATH ??
+    new URL('../diary.sqlite', import.meta.url),
 )
 
 database.exec(`
@@ -106,6 +107,7 @@ const isSaveEntryRequest = (
 }
 
 const app = new Hono()
+const port = Number(process.env.PORT ?? 3000)
 
 app.get('/', (c) => {
   return c.text('Hello Hono!')
@@ -214,7 +216,8 @@ app.put('/api/entries/:date', async (c) => {
 
 serve({
   fetch: app.fetch,
-  port: 3000
+  hostname: '0.0.0.0',
+  port,
 }, (info) => {
   console.log(`Server is running on http://localhost:${info.port}`)
 })
