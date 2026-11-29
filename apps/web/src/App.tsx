@@ -171,6 +171,7 @@ function confirmUseLocalEntry(localBody: string, serverBody: string) {
 
 function App() {
   const [screen, setScreen] = useState<'editor' | 'timeline'>('editor')
+  const [timelineSearchText, setTimelineSearchText] = useState('')
   // undefinedは未取得、空配列は取得済みで日記が0件という意味
   const [timelineEntries, setTimelineEntries] = useState<
     DiaryEntryResponse[] | undefined
@@ -183,6 +184,14 @@ function App() {
 
   const selectedDateKey = dateKeyFormatter.format(selectedDate)
   const isToday = selectedDateKey === initialDateKey
+  const normalizedTimelineSearchText = timelineSearchText
+    .trim()
+    .toLocaleLowerCase()
+  const filteredTimelineEntries = timelineEntries?.filter((timelineEntry) => (
+    timelineEntry.body
+      .toLocaleLowerCase()
+      .includes(normalizedTimelineSearchText)
+  ))
 
   // Timelineを初めて表示したときだけ、日記一覧をAPIから取得する
   useEffect(() => {
@@ -490,6 +499,16 @@ function App() {
     return (
       <main className="timeline">
         <header className="timeline__header">
+          <input
+            type="search"
+            className="timeline__search"
+            aria-label="日記を検索"
+            placeholder="日記を検索"
+            value={timelineSearchText}
+            onChange={(event) => {
+              setTimelineSearchText(event.target.value)
+            }}
+          />
           <button
             type="button"
             className="timeline__editor-button"
@@ -506,9 +525,11 @@ function App() {
           <p>読み込み中...</p>
         ) : timelineEntries.length === 0 ? (
           <p>日記がありません</p>
+        ) : filteredTimelineEntries?.length === 0 ? (
+          <p className="timeline__empty">一致する日記がありません</p>
         ) : (
           <section className="timeline__entries" aria-label="日記一覧">
-            {timelineEntries.map((timelineEntry) => {
+            {filteredTimelineEntries?.map((timelineEntry) => {
               return (
                 <article
                   className="timeline__entry"

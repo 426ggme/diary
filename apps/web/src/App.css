@@ -107,10 +107,26 @@
   top: 0;
   z-index: 1;
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 8px;
   padding: 12px;
   border-bottom: 1px solid #ddd;
   background: #fff;
+}
+
+.timeline__search {
+  width: min(100%, 320px);
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.timeline__search:focus-visible {
+  outline: 2px solid #555;
+  outline-offset: 2px;
 }
 
 .timeline__editor-button {
@@ -137,6 +153,12 @@
   width: min(100%, 720px);
   margin: 0 auto;
   padding: 16px 24px 64px;
+}
+
+.timeline__empty {
+  padding: 24px;
+  color: #666;
+  text-align: center;
 }
 
 .timeline__entry {
