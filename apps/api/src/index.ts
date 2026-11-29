@@ -37,6 +37,13 @@ const findEntryByDate = database.prepare(`
   WHERE date = ?
 `)
 
+const findTimelineEntries = database.prepare(`
+  SELECT date, body, is_public, version
+  FROM entries
+  WHERE body <> ''
+  ORDER BY date DESC
+`)
+
 const createEntry = database.prepare(`
   INSERT INTO entries (
     date,
@@ -102,6 +109,19 @@ const app = new Hono()
 
 app.get('/', (c) => {
   return c.text('Hello Hono!')
+})
+
+app.get('/api/entries', (c) => {
+  const entries = findTimelineEntries.all() as EntryRow[]
+
+  return c.json(entries.map((entry) => {
+    return {
+      date: entry.date,
+      body: entry.body,
+      isPublic: entry.is_public === 1,
+      version: entry.version,
+    }
+  }))
 })
 
 app.get('/api/entries/:date', (c) => {
