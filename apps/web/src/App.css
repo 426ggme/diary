@@ -97,3 +97,76 @@
   resize: none;
   line-height: 1.7;
 }
+
+.timeline {
+  min-height: 100svh;
+}
+
+.timeline__header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px;
+  border-bottom: 1px solid #ddd;
+  background: #fff;
+}
+
+.timeline__editor-button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.timeline__editor-button:hover {
+  background: #f3f3f3;
+}
+
+.timeline__editor-button:focus-visible {
+  outline: 2px solid #555;
+  outline-offset: 2px;
+}
+
+.timeline__entries {
+  width: min(100%, 720px);
+  margin: 0 auto;
+  padding: 16px 24px 64px;
+}
+
+.timeline__entry {
+  padding: 24px 0;
+  border-bottom: 1px solid #eee;
+}
+
+.timeline__date-button {
+  margin-bottom: 12px;
+  padding: 0;
+  border: 0;
+  color: #666;
+  background: transparent;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.timeline__date-button:hover {
+  color: #222;
+  text-decoration: underline;
+}
+
+.timeline__date-button:focus-visible {
+  outline: 2px solid #555;
+  outline-offset: 4px;
+}
+
+.timeline__body {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+}

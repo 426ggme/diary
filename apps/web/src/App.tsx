@@ -171,6 +171,10 @@ function confirmUseLocalEntry(localBody: string, serverBody: string) {
 
 function App() {
   const [screen, setScreen] = useState<'editor' | 'timeline'>('editor')
+  // undefinedは未取得、空配列は取得済みで日記が0件という意味
+  const [timelineEntries, setTimelineEntries] = useState<
+    DiaryEntryResponse[] | undefined
+  >(undefined)
 
   // setSelectedDateを呼ぶとAppが再実行され、選択日が変わる
   const [selectedDate, setSelectedDate] = useState(initialDate)
@@ -179,6 +183,36 @@ function App() {
 
   const selectedDateKey = dateKeyFormatter.format(selectedDate)
   const isToday = selectedDateKey === initialDateKey
+
+  // Timelineを初めて表示したときだけ、日記一覧をAPIから取得する
+  useEffect(() => {
+    if (screen !== 'timeline' || timelineEntries !== undefined) {
+      return
+    }
+
+    async function loadTimelineEntries() {
+      const response = await fetch('/api/entries')
+
+      if (!response.ok) {
+        throw new Error(`Failed to load timeline: ${response.status}`)
+      }
+      const responseBody: unknown = await response.json()
+
+      if (
+        !Array.isArray(responseBody) ||
+        !responseBody.every(isDiaryEntryResponse)
+      ) {
+        throw new Error('Invalid timeline response')
+      }
+
+      setTimelineEntries(responseBody)
+    }
+
+    // async関数内の失敗を未処理にせず、開発者ツールへ表示する
+    loadTimelineEntries().catch((error: unknown) => {
+      console.error(error)
+    })
+  }, [screen, timelineEntries])
 
   function showPreviousDay() {
     setSelectedDate((currentDate) => {
@@ -454,19 +488,58 @@ function App() {
 
   if (screen === 'timeline') {
     return (
-      <main>
-        <header>
+      <main className="timeline">
+        <header className="timeline__header">
           <button
             type="button"
+            className="timeline__editor-button"
+            aria-label="Editorへ戻る"
+            title="Editor"
             onClick={() => {
               setScreen('editor')
             }}
           >
-            Editor
+            ✎
           </button>
         </header>
+        {timelineEntries === undefined ? (
+          <p>読み込み中...</p>
+        ) : timelineEntries.length === 0 ? (
+          <p>日記がありません</p>
+        ) : (
+          <section className="timeline__entries" aria-label="日記一覧">
+            {timelineEntries.map((timelineEntry) => {
+              return (
+                <article
+                  className="timeline__entry"
+                  key={timelineEntry.date}
+                >
+                  <button
+                    type="button"
+                    className="timeline__date-button"
+                    onClick={() => {
+                      setSelectedDate(
+                        new Date(`${timelineEntry.date}T00:00:00+09:00`),
+                      )
+                      setScreen('editor')
+                    }}
+                  >
+                    <time
+                      className="timeline__date"
+                      dateTime={timelineEntry.date}
+                    >
+                      {timelineEntry.date}
+                    </time>
+                  </button>
 
-        <p>Timeline</p>
+                  <p className="timeline__body">
+                    {timelineEntry.body}
+                  </p>
+                </article>
+              )
+            })}
+          </section>
+        )}
       </main>
     )
   }
@@ -567,11 +640,13 @@ function App() {
         <button
           type="button"
           className="editor__timeline-button"
+          aria-label="Timelineを開く"
+          title="Timeline"
           onClick={() => {
             setScreen('timeline')
           }}
         >
-          Timeline
+          ≡
         </button>
       </header>
 
