@@ -195,3 +195,43 @@
   overflow-wrap: anywhere;
   line-height: 1.7;
 }
+
+@media (max-width: 480px) {
+  .editor__header {
+    grid-template-columns: 1fr auto;
+    padding: 8px;
+  }
+
+  .editor__entry-status {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .editor__timeline-button {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .editor__date-navigation {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: center;
+  }
+
+  .editor__body {
+    padding: 16px;
+  }
+
+  .timeline__header {
+    padding: 8px;
+  }
+
+  .timeline__search {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .timeline__entries {
+    padding: 8px 16px 48px;
+  }
+}
