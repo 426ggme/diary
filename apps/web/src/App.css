@@ -129,8 +129,16 @@
   justify-content: flex-end;
   gap: 8px;
   padding: 12px max(24px, calc((100% - 840px) / 2));
-  border-bottom: 1px solid #d8d5cd;
   background: #efede7;
+}
+
+.timeline__header::after {
+  position: absolute;
+  right: max(24px, calc((100% - 840px) / 2));
+  bottom: 0;
+  left: max(24px, calc((100% - 840px) / 2));
+  border-bottom: 1px solid #d8d5cd;
+  content: '';
 }
 
 .timeline__editor-button {
@@ -250,6 +258,11 @@
 
   .timeline__header {
     padding: 8px 16px;
+  }
+
+  .timeline__header::after {
+    right: 16px;
+    left: 16px;
   }
 
   .timeline__entries {
