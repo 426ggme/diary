@@ -2,6 +2,7 @@
   display: grid;
   grid-template-rows: auto 1fr;
   min-height: 100svh;
+  background: #efede7;
 }
 
 .editor__header {
@@ -10,7 +11,8 @@
   align-items: center;
   gap: 8px;
   padding: 12px;
-  border-bottom: 1px solid #ddd;
+  border-bottom: 1px solid #d8d5cd;
+  background: #f3f1ec;
 }
 
 .editor__entry-status {
@@ -22,7 +24,7 @@
 }
 
 .editor__save-status {
-  color: #777;
+  color: #74746f;
   font-size: 0.875rem;
 }
 
@@ -62,7 +64,7 @@
 
 .editor__header button:hover,
 .editor__date-button:hover {
-  background: #f3f3f3;
+  background: #e9e6df;
 }
 
 .editor__header button:disabled {
@@ -94,12 +96,15 @@
   min-height: 0;
   padding: 24px;
   border: 0;
+  color: inherit;
+  background: #efede7;
   resize: none;
   line-height: 1.7;
 }
 
 .timeline {
   min-height: 100svh;
+  background: #efede7;
 }
 
 .timeline__header {
@@ -111,16 +116,18 @@
   justify-content: flex-end;
   gap: 8px;
   padding: 12px;
-  border-bottom: 1px solid #ddd;
-  background: #fff;
+  border-bottom: 1px solid #d8d5cd;
+  background: #f3f1ec;
 }
 
 .timeline__search {
   width: min(100%, 320px);
   min-height: 40px;
   padding: 0 12px;
-  border: 1px solid #ddd;
+  border: 1px solid #d8d5cd;
   border-radius: 8px;
+  color: inherit;
+  background: #fbfaf7;
   font: inherit;
 }
 
@@ -143,7 +150,7 @@
 
 .timeline__search-button:hover,
 .timeline__editor-button:hover {
-  background: #f3f3f3;
+  background: #e9e6df;
 }
 
 .timeline__search-button:focus-visible,
@@ -153,34 +160,38 @@
 }
 
 .timeline__entries {
-  width: min(100%, 720px);
+  display: grid;
+  gap: 12px;
+  width: min(100%, 840px);
   margin: 0 auto;
   padding: 16px 24px 64px;
 }
 
 .timeline__empty {
   padding: 24px;
-  color: #666;
+  color: #6d6e69;
   text-align: center;
 }
 
 .timeline__entry {
-  padding: 24px 0;
-  border-bottom: 1px solid #eee;
+  padding: 20px;
+  border: 1px solid #d8d5cd;
+  border-radius: 8px;
+  background: #efede7;
 }
 
 .timeline__date-button {
   margin-bottom: 12px;
   padding: 0;
   border: 0;
-  color: #666;
+  color: #6d6e69;
   background: transparent;
   font-size: 0.875rem;
   cursor: pointer;
 }
 
 .timeline__date-button:hover {
-  color: #222;
+  color: #30312f;
   text-decoration: underline;
 }
 
@@ -194,6 +205,26 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   line-height: 1.7;
+}
+
+@media (min-width: 769px) {
+  .editor__body {
+    width: min(calc(100% - 48px), 840px);
+    justify-self: center;
+    border-right: 1px solid #e2dfd8;
+    border-left: 1px solid #e2dfd8;
+  }
+
+  .timeline__entry {
+    display: grid;
+    grid-template-columns: 120px 1fr;
+    gap: 24px;
+  }
+
+  .timeline__date-button {
+    align-self: start;
+    margin-bottom: 0;
+  }
 }
 
 @media (max-width: 480px) {
