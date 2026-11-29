@@ -148,6 +148,11 @@ function App() {
 
   const entry = entries[selectedDateKey]
   const body = entry?.body ?? ''
+  const saveStatus = entry?.hasSaveError
+    ? { icon: '!', label: '保存失敗', className: 'is-error' }
+    : entry?.isSaving || entry?.isDirty
+      ? { icon: '…', label: '保存中', className: 'is-saving' }
+      : { icon: '✓', label: '保存済み', className: 'is-saved' }
 
   // entriesが変わるたび、未保存かつ停止中の日記すべてにPUTを予約する
   useEffect(() => {
@@ -258,6 +263,17 @@ function App() {
   return (
     <main className="editor">
       <header className="editor__header">
+        {entry !== undefined && (
+          <span
+            className={`editor__save-status ${saveStatus.className}`}
+            role="status"
+            aria-live="polite"
+          >
+            <span aria-hidden="true">{saveStatus.icon}</span>
+            {saveStatus.label}
+          </span>
+        )}
+
         <nav className="editor__date-navigation" aria-label="日付の移動">
           <button type="button" aria-label="前日へ" onClick={showPreviousDay}>
             ←
