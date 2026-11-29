@@ -13,15 +13,32 @@
   border-bottom: 1px solid #ddd;
 }
 
-.editor__save-status {
+.editor__entry-status {
   grid-column: 1;
   justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.editor__save-status {
   color: #777;
   font-size: 0.875rem;
 }
 
 .editor__save-status.is-error {
   color: #b42318;
+}
+
+.editor__public-setting {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.editor__public-setting:has(input:disabled) {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .editor__date-navigation {

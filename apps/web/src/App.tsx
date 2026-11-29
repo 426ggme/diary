@@ -378,17 +378,65 @@ function App() {
   return (
     <main className="editor">
       <header className="editor__header">
-        {entry !== undefined && (
-          <span
-            className={`editor__save-status ${saveStatus.className}`}
-            role="status"
-            aria-live="polite"
-            aria-label={saveStatus.label}
-            title={saveStatus.label}
-          >
-            {saveStatus.icon}
-          </span>
-        )}
+        <div className="editor__entry-status">
+          {entry !== undefined && (
+            <span
+              className={`editor__save-status ${saveStatus.className}`}
+              role="status"
+              aria-live="polite"
+              aria-label={saveStatus.label}
+              title={saveStatus.label}
+            >
+              {saveStatus.icon}
+            </span>
+          )}
+
+          <label className="editor__public-setting">
+            <input
+              type="checkbox"
+              aria-label="公開"
+              title="公開"
+              checked={entry?.isPublic ?? false}
+              disabled={entry === undefined}
+              onChange={(event) => {
+                const nextIsPublic = event.target.checked
+
+                if (
+                  nextIsPublic &&
+                  !window.confirm('公開しますか？')
+                ) {
+                  return
+                }
+
+                if (entry !== undefined) {
+                  saveTemporaryEntry(selectedDateKey, {
+                    body: entry.body,
+                    isPublic: nextIsPublic,
+                    version: entry.version,
+                  })
+                }
+
+                setEntries((currentEntries) => {
+                  const currentEntry = currentEntries[selectedDateKey]
+
+                  if (currentEntry === undefined) {
+                    return currentEntries
+                  }
+
+                  return {
+                    ...currentEntries,
+                    [selectedDateKey]: {
+                      ...currentEntry,
+                      isPublic: nextIsPublic,
+                      isDirty: true,
+                      hasSaveError: false,
+                    },
+                  }
+                })
+              }}
+            />
+          </label>
+        </div>
 
         <nav className="editor__date-navigation" aria-label="日付の移動">
           <button type="button" aria-label="前日へ" onClick={showPreviousDay}>
