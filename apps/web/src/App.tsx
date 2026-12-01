@@ -624,7 +624,7 @@ function App() {
             onChange={(event) => {
               const nextDateKey = event.target.value
 
-              if (nextDateKey === '') {
+              if (nextDateKey === '' || nextDateKey > initialDateKey) {
                 return
               }
 
