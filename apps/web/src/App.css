@@ -104,7 +104,6 @@
 .timeline__body {
   font-size: 1.0625rem;
   font-weight: 400;
-  line-height: 1.75;
   letter-spacing: 0.025em;
 }
 
@@ -115,6 +114,7 @@
   border: 0;
   color: inherit;
   background: #efede7;
+  line-height: 1.6;
   resize: none;
 }
 
@@ -207,6 +207,7 @@
 
 .timeline__body {
   margin: 0;
+  line-height: 1.75;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
