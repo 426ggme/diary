@@ -654,7 +654,6 @@ function App() {
       <textarea
         className="editor__body"
         aria-label="日記本文"
-        placeholder="今日のことを書く"
         disabled={entry === undefined}
         value={body}
         onChange={(event) => {
