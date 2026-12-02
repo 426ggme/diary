@@ -11,15 +11,15 @@
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 8px;
-  padding: 24px max(24px, calc((100% - 704px) / 2)) 12px;
+  padding: 24px max(24px, calc((100% - 768px) / 2)) 12px;
   background: #efede7;
 }
 
 .editor__header::after {
   position: absolute;
-  right: max(24px, calc((100% - 704px) / 2));
+  right: max(24px, calc((100% - 768px) / 2));
   bottom: 0;
-  left: max(24px, calc((100% - 704px) / 2));
+  left: max(24px, calc((100% - 768px) / 2));
   border-bottom: 1px solid #d8d5cd;
   content: '';
 }
@@ -102,7 +102,6 @@
 
 .editor__body,
 .timeline__body {
-  font-size: 1.0625rem;
   font-weight: 400;
   letter-spacing: 0.025em;
 }
@@ -114,7 +113,8 @@
   border: 0;
   color: inherit;
   background: #efede7;
-  line-height: 1.6;
+  font-size: 1.0625rem;
+  line-height: 1.7;
   resize: none;
 }
 
@@ -207,6 +207,7 @@
 
 .timeline__body {
   margin: 0;
+  font-size: 1rem;
   line-height: 1.75;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -214,7 +215,7 @@
 
 @media (min-width: 481px) {
   .editor__body {
-    width: min(calc(100% - 48px), 704px);
+    width: min(calc(100% - 48px), 768px);
     justify-self: center;
   }
 }
