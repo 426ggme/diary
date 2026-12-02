@@ -234,7 +234,7 @@
 
 @media (max-width: 480px) {
   .editor__header {
-    padding: 8px;
+    padding: 14px 8px 8px;
   }
 
   .editor__header::after {
@@ -247,7 +247,7 @@
   }
 
   .timeline__header {
-    padding: 8px 16px;
+    padding: 14px 16px 8px;
   }
 
   .timeline__header::after {
