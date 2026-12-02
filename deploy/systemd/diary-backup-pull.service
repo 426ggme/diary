@@ -1,0 +1,7 @@
+[Unit]
+Description=Pull Diary backups from server
+
+[Service]
+Type=oneshot
+Environment=DIARY_BACKUP_ARCHIVE_DIR=%h/backups/diary
+ExecStart=%h/code/diary/deploy/pull-backups.sh
