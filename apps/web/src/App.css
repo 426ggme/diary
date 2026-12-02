@@ -11,7 +11,7 @@
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 8px;
-  padding: 12px max(24px, calc((100% - 704px) / 2));
+  padding: 24px max(24px, calc((100% - 704px) / 2)) 12px;
   background: #efede7;
 }
 
@@ -135,7 +135,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  padding: 12px max(24px, calc((100% - 840px) / 2));
+  padding: 24px max(24px, calc((100% - 840px) / 2)) 12px;
   background: #efede7;
 }
 
@@ -234,7 +234,8 @@
 
 @media (max-width: 480px) {
   .editor__header {
-    padding: 14px 8px 8px;
+    padding-right: 8px;
+    padding-left: 8px;
   }
 
   .editor__header::after {
@@ -247,7 +248,8 @@
   }
 
   .timeline__header {
-    padding: 14px 16px 8px;
+    padding-right: 16px;
+    padding-left: 16px;
   }
 
   .timeline__header::after {
